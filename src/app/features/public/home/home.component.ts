@@ -57,12 +57,17 @@ export class HomeComponent implements OnInit, OnDestroy {
   };
 
   defaultFeaturedCategories = [
-    { name: 'Texture Art', slug: 'texture-art', imageUrl: 'https://i.pinimg.com/736x/04/51/1b/04511b15d6dc9c0dc1fb937862cfa820.jpg' },
-    { name: 'Lippan Art', slug: 'lippan-art', imageUrl: 'https://i.pinimg.com/736x/5f/79/50/5f7950ee34ed08c6742c9b94a28a4ada.jpg' },
-    { name: 'Candle Making', slug: 'candle-making', imageUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&q=80&w=800' }
+    { name: 'Candle Making', slug: 'candle-making', imageUrl: 'https://i.pinimg.com/736x/90/0e/aa/900eaaeede865070448f865f3afc9185.jpg' },
+    { name: 'Resin Art', slug: 'resin-art', imageUrl: 'https://i.pinimg.com/736x/3e/6d/45/3e6d457c07029e2fd6904cf4b7beb11a.jpg' },
+    { name: 'Texture Art', slug: 'texture-art', imageUrl: 'https://i.pinimg.com/736x/04/51/1b/04511b15d6dc9c0dc1fb937862cfa820.jpg' }
   ];
 
   featuredCategories = signal<any[]>(this.defaultFeaturedCategories);
+
+  // Sample Certificate Preview Modal & Share Modal State
+  showCertificateModal = signal<boolean>(false);
+  showShareModal = signal<boolean>(false);
+  shareCopied = signal<boolean>(false);
 
   // FAQ Accordion State & Data
   openFaqIndex = signal<number | null>(0);
@@ -116,23 +121,110 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.categoryService.getCategories().subscribe({
       next: (cats) => {
         if (cats && cats.length > 0) {
-          const top3 = cats.slice(0, 3).map(c => {
-            const slug = (c.slug || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            const img = this.getCategoryImageUrl(c);
-            return {
-              id: c.id,
-              name: c.name,
-              slug: c.slug || slug,
-              imageUrl: img
-            };
+          const desiredSlugs = ['candle-making', 'resin-art', 'texture-art'];
+          const selected = desiredSlugs.map((targetSlug, idx) => {
+            const match = cats.find(c => {
+              const s = (c.slug || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+              const n = (c.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+              return s === targetSlug || n === targetSlug;
+            });
+            if (match) {
+              const slug = (match.slug || targetSlug).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+              return {
+                id: match.id,
+                name: match.name,
+                slug: match.slug || slug,
+                imageUrl: this.getCategoryImageUrl({ ...match, slug })
+              };
+            }
+            return this.defaultFeaturedCategories[idx];
           });
-          this.featuredCategories.set(top3);
+          this.featuredCategories.set(selected);
         }
       },
       error: () => {
         this.featuredCategories.set(this.defaultFeaturedCategories);
       }
     });
+  }
+
+  openCertificateModal(): void {
+    this.showCertificateModal.set(true);
+  }
+
+  closeCertificateModal(): void {
+    this.showCertificateModal.set(false);
+  }
+
+  onEnrollStepClick(): void {
+    if (this.authService.isLoggedIn()) {
+      this.router.navigate(['/my-courses']);
+    } else {
+      this.router.navigate(['/signup']);
+    }
+  }
+
+  openShareModal(): void {
+    this.shareCopied.set(false);
+    this.showShareModal.set(true);
+  }
+
+  closeShareModal(): void {
+    this.showShareModal.set(false);
+  }
+
+  getShareUrl(): string {
+    if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('localhost')) {
+      return window.location.origin;
+    }
+    return 'https://www.lemonacademia.com';
+  }
+
+  copyWebsiteLink(): void {
+    const url = this.getShareUrl();
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        this.shareCopied.set(true);
+        setTimeout(() => this.shareCopied.set(false), 2500);
+      }).catch(() => {});
+    }
+  }
+
+  shareOnPlatform(platform: 'whatsapp' | 'twitter' | 'facebook' | 'linkedin'): void {
+    const url = encodeURIComponent(this.getShareUrl());
+    const text = encodeURIComponent('Learn artisan crafts like Candle Making, Resin Art & Texture Art at Lemon Academia!');
+    let shareHref = '';
+    switch (platform) {
+      case 'whatsapp':
+        shareHref = `https://wa.me/?text=${text}%20${url}`;
+        break;
+      case 'twitter':
+        shareHref = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
+        break;
+      case 'facebook':
+        shareHref = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+        break;
+      case 'linkedin':
+        shareHref = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
+        break;
+    }
+    if (typeof window !== 'undefined' && shareHref) {
+      window.open(shareHref, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  canUseNativeShare(): boolean {
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  }
+
+  triggerNativeShare(): void {
+    if (this.canUseNativeShare()) {
+      navigator.share({
+        title: 'Lemon Academia — Artisan Craft Masterclasses',
+        text: 'Learn hands-on craft skills like Candle Making, Resin Art & Texture Art at Lemon Academia!',
+        url: this.getShareUrl()
+      }).catch(() => {});
+    }
   }
 
   getCategoryImageUrl(c: any): string {
