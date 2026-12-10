@@ -11,6 +11,7 @@ import { UploadService } from '../../../core/services/upload.service';
 import { ModuleService } from '../../../core/services/module.service';
 import { LessonService } from '../../../core/services/lesson.service';
 import { Course, UpdateCoursePayload } from '../../../core/models/course.model';
+import { CourseDeliveryType } from '../../../core/models/live-link.model';
 import { CourseSession, SessionStatus } from '../../../core/models/session.model';
 import { Category } from '../../../core/models/category.model';
 import { CourseModule } from '../../../core/models/module.model';
@@ -65,6 +66,7 @@ export class AdminCoursesComponent implements OnInit {
   price = signal<number>(0);
   discountPrice = signal<number>(0);
   level = signal<string>('BEGINNER');
+  courseType = signal<CourseDeliveryType>('RECORDED');
   durationHours = signal<number>(1);
   imageUrl = signal<string>('');
   startDate = signal<string>('');
@@ -83,6 +85,7 @@ export class AdminCoursesComponent implements OnInit {
   editPrice = signal<number>(0);
   editDiscountPrice = signal<number>(0);
   editLevel = signal<string>('BEGINNER');
+  editCourseType = signal<CourseDeliveryType>('RECORDED');
   editDurationHours = signal<number>(10);
   editImageUrl = signal<string>('');
   editStartDate = signal<string>('');
@@ -255,6 +258,7 @@ export class AdminCoursesComponent implements OnInit {
       this.editPrice.set(c.price || 149);
       this.editDiscountPrice.set(c.discountPrice || c.discountedPrice || c.price || 99);
       this.editLevel.set(c.level || 'BEGINNER');
+      this.editCourseType.set((c.courseType || 'RECORDED').toUpperCase() === 'LIVE' ? 'LIVE' : 'RECORDED');
       this.editDurationHours.set(c.durationHours || 10);
       this.editImageUrl.set(c.imageUrl || c.thumbnailUrl || 'https://images.unsplash.com/photo-1513364776144-60967b0f800f');
       this.editStartDate.set(c.startDate ? c.startDate.substring(0, 10) : '');
@@ -293,6 +297,7 @@ export class AdminCoursesComponent implements OnInit {
       discountPrice: Number(this.editDiscountPrice()),
       discountedPrice: Number(this.editDiscountPrice()),
       level: this.editLevel(),
+      courseType: this.editCourseType(),
       durationHours: Number(this.editDurationHours()),
       thumbnailUrl: this.editImageUrl().trim(),
       imageUrl: this.editImageUrl().trim(),
@@ -516,6 +521,7 @@ export class AdminCoursesComponent implements OnInit {
       discountPrice: Number(this.discountPrice()) || Number(this.price()) || 99,
       discountedPrice: Number(this.discountPrice()) || Number(this.price()) || 99,
       level: this.level() || 'BEGINNER',
+      courseType: this.courseType() || 'RECORDED',
       durationHours: Number(this.durationHours()) || 10,
       imageUrl: this.imageUrl().trim() || 'https://images.unsplash.com/photo-1584992236310-6edddc08acff',
       thumbnailUrl: this.imageUrl().trim() || 'https://images.unsplash.com/photo-1584992236310-6edddc08acff',
@@ -541,6 +547,7 @@ export class AdminCoursesComponent implements OnInit {
         this.fetchCourses();
         this.isCreating.set(false);
         this.title.set('');
+        this.courseType.set('RECORDED');
         this.startDate.set('');
         this.endDate.set('');
         this.liveClassLink.set('');

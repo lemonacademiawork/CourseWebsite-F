@@ -1,3 +1,5 @@
+import { LiveLink, CourseDeliveryType } from './live-link.model';
+
 export interface CourseReviewItem {
   id?: string;
   name: string;
@@ -50,6 +52,7 @@ export interface Course {
   discountedPrice?: number;
   discountPrice?: number;
   level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'ALL_LEVELS' | string;
+  courseType?: CourseDeliveryType;
   durationHours?: number;
   language?: string;
   isPublished?: boolean;
@@ -77,6 +80,7 @@ export interface Course {
   procedures?: any[];
   resources?: any[];
   guidance?: any[];
+  liveLinks?: LiveLink[];
 
   // Pure data-driven per-course properties
   materialsKitTitle?: string;
@@ -102,6 +106,7 @@ export interface CreateCoursePayload {
   discountPrice?: number;
   discountedPrice?: number;
   level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'ALL_LEVELS' | string;
+  courseType?: CourseDeliveryType;
   durationHours?: number;
   thumbnailUrl?: string;
   imageUrl?: string;
@@ -128,6 +133,7 @@ export interface UpdateCoursePayload {
   discountPrice?: number;
   discountedPrice?: number;
   level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'ALL_LEVELS' | string;
+  courseType?: CourseDeliveryType;
   durationHours?: number;
   thumbnailUrl?: string;
   imageUrl?: string;

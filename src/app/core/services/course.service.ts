@@ -53,6 +53,7 @@ export class CourseService {
     search?: string;
     categoryId?: string;
     level?: string;
+    courseType?: 'LIVE' | 'RECORDED' | string;
     isPublished?: boolean;
   }): Observable<{
     courses: Course[];
@@ -71,6 +72,9 @@ export class CourseService {
     if (params?.search) httpParams = httpParams.set('search', params.search);
     if (params?.categoryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.categoryId)) {
       httpParams = httpParams.set('categoryId', params.categoryId);
+    }
+    if (params?.courseType && (params.courseType.toUpperCase() === 'LIVE' || params.courseType.toUpperCase() === 'RECORDED')) {
+      httpParams = httpParams.set('courseType', params.courseType.toUpperCase());
     }
     if (params?.isPublished !== undefined) httpParams = httpParams.set('isPublished', String(params.isPublished));
 
@@ -124,6 +128,14 @@ export class CourseService {
           }
         }
 
+        // Filter by courseType if specified
+        if (params?.courseType) {
+          const targetType = params.courseType.trim().toUpperCase();
+          if (targetType === 'LIVE' || targetType === 'RECORDED') {
+            mappedList = mappedList.filter(c => (c.courseType || 'RECORDED').toUpperCase() === targetType);
+          }
+        }
+
         const total = mappedList.length;
         const totalPages = Math.ceil(total / limit) || 1;
         const safePage = Math.min(Math.max(1, page), totalPages);
@@ -165,6 +177,7 @@ export class CourseService {
     search?: string;
     categoryId?: string;
     level?: string;
+    courseType?: 'LIVE' | 'RECORDED' | string;
     isPublished?: boolean;
   }): Observable<Course[]> {
     let httpParams = new HttpParams();
@@ -174,6 +187,9 @@ export class CourseService {
       if (params.search) httpParams = httpParams.set('search', params.search);
       if (params.categoryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.categoryId)) {
         httpParams = httpParams.set('categoryId', params.categoryId);
+      }
+      if (params.courseType && (params.courseType.toUpperCase() === 'LIVE' || params.courseType.toUpperCase() === 'RECORDED')) {
+        httpParams = httpParams.set('courseType', params.courseType.toUpperCase());
       }
       if (params.isPublished !== undefined) httpParams = httpParams.set('isPublished', String(params.isPublished));
     }
@@ -210,6 +226,12 @@ export class CourseService {
           const target = params.level.trim().toUpperCase();
           if (target && target !== 'ALL' && target !== 'ALL_LEVELS') {
             mapped = mapped.filter(c => (c.level || '').toUpperCase() === target);
+          }
+        }
+        if (params?.courseType) {
+          const targetType = params.courseType.trim().toUpperCase();
+          if (targetType === 'LIVE' || targetType === 'RECORDED') {
+            mapped = mapped.filter(c => (c.courseType || 'RECORDED').toUpperCase() === targetType);
           }
         }
         return mapped;
@@ -266,6 +288,7 @@ export class CourseService {
       discountPrice: payload.discountPrice !== undefined ? Number(payload.discountPrice) : Number(payload.discountedPrice || payload.price || 0),
       discountedPrice: payload.discountPrice !== undefined ? Number(payload.discountPrice) : Number(payload.discountedPrice || payload.price || 0),
       level: payload.level || 'BEGINNER',
+      courseType: (payload.courseType || 'RECORDED').toUpperCase() === 'LIVE' ? 'LIVE' : 'RECORDED',
       durationHours: Number(payload.durationHours) || 1,
       thumbnailUrl: payload.thumbnailUrl || payload.imageUrl || '',
       imageUrl: payload.imageUrl || payload.thumbnailUrl || '',
@@ -295,9 +318,13 @@ export class CourseService {
     );
   }
 
-  /** PUT /api/v1/courses/:id — Update existing course */
+  /** PATCH /api/v1/courses/:id — Update existing course */
   updateCourse(id: string, payload: UpdateCoursePayload): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/${id}`, payload).pipe(
+    const formatted: any = { ...payload };
+    if (formatted.courseType) {
+      formatted.courseType = formatted.courseType.toUpperCase() === 'LIVE' ? 'LIVE' : 'RECORDED';
+    }
+    return this.http.patch<any>(`${this.apiUrl}/${id}`, formatted).pipe(
       timeout(20000),
       map(res => {
         if (typeof window !== 'undefined') {
@@ -541,6 +568,7 @@ export class CourseService {
       discountedPrice: discountVal,
       discountPrice: discountVal,
       level: this.inferCourseLevel(c),
+      courseType: (c.courseType || 'RECORDED').toUpperCase() === 'LIVE' ? 'LIVE' : 'RECORDED',
       durationHours: c.durationHours || 1,
       language: c.language || 'Hindi / English',
       isPublished: c.isPublished !== false,
@@ -552,6 +580,7 @@ export class CourseService {
       updatedAt: c.updatedAt,
       modules: c.modules || [],
       procedures: c.procedures || [],
+      liveLinks: c.liveLinks || [],
       materialsKitTitle: c.materialsKitTitle,
       materialsKitDescription: c.materialsKitDescription,
       materialsPartnerName: c.materialsPartnerName || 'Lemon House Craft',

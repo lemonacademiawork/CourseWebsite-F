@@ -35,8 +35,16 @@ import { ClassProgressService } from '../../../core/services/class-progress.serv
           </p>
         </div>
 
-        <!-- Filter Tabs -->
-        <div class="flex items-center gap-2 bg-surface-container-low p-1 rounded-xl border border-outline-variant/30 shrink-0">
+        <!-- Filter Tabs + Live Links Shortcut -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            routerLink="/trainer/live-links"
+            class="px-3.5 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-2xs">
+            <span class="material-symbols-outlined text-sm">sensors</span>
+            <span>Manage Live Links</span>
+          </a>
+
+          <div class="flex items-center gap-2 bg-surface-container-low p-1 rounded-xl border border-outline-variant/30">
           <button 
             (click)="activeTab.set('assigned')"
             [class.bg-primary]="activeTab() === 'assigned'"
@@ -56,6 +64,7 @@ import { ClassProgressService } from '../../../core/services/class-progress.serv
             <span class="material-symbols-outlined text-sm">school</span>
             <span>All Studio Courses ({{ allCourses().length }})</span>
           </button>
+        </div>
         </div>
       </div>
 
@@ -120,10 +129,20 @@ import { ClassProgressService } from '../../../core/services/class-progress.serv
               <div class="h-44 bg-surface-container-low relative overflow-hidden">
                 <img [src]="course.imageUrl || course.thumbnailUrl" [alt]="course.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 
-                <!-- Category Tag -->
-                <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm">
-                  {{ course.category }}
-                </span>
+                <!-- Category Tag & Course Delivery Type -->
+                <div class="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                  <span class="bg-black/60 backdrop-blur-xs text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                    {{ course.category }}
+                  </span>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1"
+                    [class]="course.courseType === 'LIVE' ? 'bg-rose-600 text-white' : 'bg-white/90 text-slate-800'">
+                    @if (course.courseType === 'LIVE') {
+                      <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                    }
+                    <span>{{ course.courseType === 'LIVE' ? 'Live' : 'Recorded' }}</span>
+                  </span>
+                </div>
 
                 <!-- Assigned To You Tag -->
                 @if (isAssignedToMe(course)) {
@@ -203,6 +222,14 @@ import { ClassProgressService } from '../../../core/services/class-progress.serv
                     <span>Schedule Class</span>
                   </a>
                 }
+
+                <a
+                  [routerLink]="['/trainer/live-links']"
+                  [queryParams]="{ courseId: course.id }"
+                  class="flex-1 text-center py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold rounded-lg text-xs flex items-center justify-center gap-1 transition-colors border border-rose-200">
+                  <span class="material-symbols-outlined text-sm">sensors</span>
+                  <span>Live Links</span>
+                </a>
 
                 <button 
                   (click)="openCurriculumDrawer(course)"

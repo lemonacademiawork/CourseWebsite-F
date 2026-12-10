@@ -14,6 +14,14 @@
         Curriculum Studio
       </a>
 
+      <!-- Live Links Management Button -->
+      <a 
+        routerLink="/admin/live-links"
+        class="bg-surface-container-high text-on-surface font-semibold px-3.5 py-2.5 rounded-lg hover:bg-surface-dim flex items-center gap-1.5 shadow-xs cursor-pointer">
+        <span class="material-symbols-outlined text-sm text-rose-600">sensors</span>
+        Live Links
+      </a>
+
       <!-- Manage Categories Button -->
       <button 
         (click)="openCategoryManager()"
@@ -60,8 +68,13 @@
               (click)="openCourseDetails(course)"
               class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group">
               <td class="py-3 px-4 font-bold text-on-surface group-hover:text-primary transition-colors">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <span>{{ course.title }}</span>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider"
+                    [class]="course.rawCourse?.courseType === 'LIVE' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-slate-100 text-slate-700 border border-slate-200'">
+                    {{ course.rawCourse?.courseType === 'LIVE' ? 'LIVE' : 'RECORDED' }}
+                  </span>
                   <span class="material-symbols-outlined text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">info</span>
                 </div>
               </td>
@@ -124,6 +137,16 @@
                   Details
                 </button>
 
+                <!-- Live Links Manager Shortcut -->
+                <a 
+                  [routerLink]="['/admin/live-links']"
+                  [queryParams]="{ courseId: course.id }"
+                  class="bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold px-2.5 py-1 rounded transition-colors cursor-pointer text-xs inline-flex items-center gap-1"
+                  title="Manage Live Class Links">
+                  <span class="material-symbols-outlined text-xs">sensors</span>
+                  <span>Live Links</span>
+                </a>
+
                 <!-- Schedule Sessions Button -->
                 <button 
                   (click)="openSessionManager(course.id, $event)"
@@ -174,6 +197,11 @@
             <div class="flex items-center gap-2 mb-1">
               <span class="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full">
                 {{ selectedCourseDetails()?.category || 'Craft Workshop' }}
+              </span>
+              <span
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
+                [class]="selectedCourseDetails()?.courseType === 'LIVE' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'">
+                {{ selectedCourseDetails()?.courseType === 'LIVE' ? 'Live Course' : 'Recorded Course' }}
               </span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
                 [class.bg-green-100]="selectedCourseDetails()?.isPublished"
@@ -276,6 +304,13 @@
               <span class="material-symbols-outlined text-sm">play_lesson</span>
               Manage Lessons &amp; Curriculum
             </button>
+            <a 
+              [routerLink]="['/admin/live-links']"
+              [queryParams]="{ courseId: selectedCourseDetails()?.id }"
+              class="px-3 py-2 bg-rose-50 text-rose-700 font-bold rounded-lg hover:bg-rose-100 flex items-center gap-1.5 cursor-pointer text-xs border border-rose-200">
+              <span class="material-symbols-outlined text-sm">sensors</span>
+              Manage Live Links
+            </a>
             <!-- Edit Button in Details -->
             <button 
               (click)="openEditCourseModal(selectedCourseDetails()!)"
@@ -355,6 +390,35 @@
                   <option [value]="t.name">{{ t.name }} {{ t.expertise ? '— ' + t.expertise : '' }}</option>
                 }
               </select>
+            </div>
+          </div>
+
+          <!-- Course Delivery Type (LIVE vs RECORDED) -->
+          <div>
+            <label class="block font-semibold mb-1.5 text-on-surface-variant">Course Delivery Type *</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                (click)="editCourseType.set('RECORDED')"
+                class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5"
+                [class]="editCourseType() === 'RECORDED' ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-outline-variant/40 bg-surface-container-low hover:border-outline-variant'">
+                <span class="material-symbols-outlined text-base" [class]="editCourseType() === 'RECORDED' ? 'text-primary' : 'text-on-surface-variant'">play_circle</span>
+                <div>
+                  <div class="font-bold text-xs text-on-surface">Recorded Course</div>
+                  <div class="text-[10px] text-on-surface-variant">Self-paced pre-recorded modules</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                (click)="editCourseType.set('LIVE')"
+                class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5"
+                [class]="editCourseType() === 'LIVE' ? 'border-rose-500 bg-rose-50 ring-1 ring-rose-500' : 'border-outline-variant/40 bg-surface-container-low hover:border-outline-variant'">
+                <span class="material-symbols-outlined text-base" [class]="editCourseType() === 'LIVE' ? 'text-rose-600' : 'text-on-surface-variant'">sensors</span>
+                <div>
+                  <div class="font-bold text-xs text-on-surface">Live Course</div>
+                  <div class="text-[10px] text-on-surface-variant">Interactive live class sessions</div>
+                </div>
+              </button>
             </div>
           </div>
 
@@ -855,6 +919,35 @@
                 (ngModelChange)="discountPrice.set($event)"
                 class="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 focus:ring-1 focus:ring-primary focus:outline-none"
               />
+            </div>
+          </div>
+
+          <!-- Course Delivery Type (RECORDED vs LIVE) -->
+          <div>
+            <label class="block font-semibold mb-1.5 text-on-surface-variant">Course Type *</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                (click)="courseType.set('RECORDED')"
+                class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2"
+                [class]="courseType() === 'RECORDED' ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-outline-variant/40 bg-surface-container-low hover:border-outline-variant'">
+                <span class="material-symbols-outlined text-base" [class]="courseType() === 'RECORDED' ? 'text-primary' : 'text-on-surface-variant'">play_circle</span>
+                <div>
+                  <div class="font-bold text-xs text-on-surface">Recorded Course</div>
+                  <div class="text-[10px] text-on-surface-variant">Default • Self-paced</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                (click)="courseType.set('LIVE')"
+                class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2"
+                [class]="courseType() === 'LIVE' ? 'border-rose-500 bg-rose-50 ring-1 ring-rose-500' : 'border-outline-variant/40 bg-surface-container-low hover:border-outline-variant'">
+                <span class="material-symbols-outlined text-base" [class]="courseType() === 'LIVE' ? 'text-rose-600' : 'text-on-surface-variant'">sensors</span>
+                <div>
+                  <div class="font-bold text-xs text-on-surface">Live Course</div>
+                  <div class="text-[10px] text-on-surface-variant">Interactive live sessions</div>
+                </div>
+              </button>
             </div>
           </div>
 

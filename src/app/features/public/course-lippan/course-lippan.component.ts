@@ -11,7 +11,9 @@ import { OrderService } from '../../../core/services/order.service';
 import { PaymentService } from '../../../core/services/payment.service';
 import { CouponService } from '../../../core/services/coupon.service';
 import { ReviewService } from '../../../core/services/review.service';
+import { LiveLinkService } from '../../../core/services/live-link.service';
 import { Course, CourseCurriculumModule } from '../../../core/models/course.model';
+import { LiveLink } from '../../../core/models/live-link.model';
 import { Review, RatingBreakdown } from '../../../core/models/review.model';
 import { environment } from '../../../../environments/environment';
 
@@ -62,10 +64,21 @@ import { environment } from '../../../../environments/environment';
                 Back to Courses
               </a>
 
-              <!-- Right: Shifted Category & Reviews Metadata -->
+              <!-- Right: Shifted Category, Course Type & Reviews Metadata -->
               <div class="flex flex-wrap items-center gap-2.5 text-xs">
                 <span class="bg-tertiary-fixed text-on-tertiary-fixed font-semibold px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider">
                   {{ course()!.category }}
+                </span>
+                <span
+                  class="font-bold px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider inline-flex items-center gap-1"
+                  [class]="course()!.courseType === 'LIVE' ? 'bg-rose-600 text-white' : 'bg-surface-container-high text-on-surface border border-outline-variant/30'">
+                  @if (course()!.courseType === 'LIVE') {
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>Live Course</span>
+                  } @else {
+                    <span class="material-symbols-outlined text-[12px] text-primary">play_circle</span>
+                    <span>Recorded Course</span>
+                  }
                 </span>
                 <span class="text-outline-variant/60">•</span>
                 <span class="inline-flex items-center gap-1 text-[11px] text-on-surface font-semibold">
@@ -136,7 +149,7 @@ import { environment } from '../../../../environments/environment';
               </div>
 
               <!-- Live Sessions & YouTube Video Tutorials -->
-              @if (course()!.liveClassLink || course()!.youtubePlaylistUrl) {
+              @if (course()!.courseType === 'LIVE' || liveLinks().length > 0 || course()!.liveClassLink || course()!.youtubePlaylistUrl) {
                 <section class="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 border border-outline-variant/30 shadow-sm space-y-4 animate-fadeIn">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/20 pb-3">
                     <h2 class="text-base sm:text-lg font-bold text-on-surface flex items-center gap-2">
@@ -156,9 +169,63 @@ import { environment } from '../../../../environments/environment';
                     }
                   </div>
 
+                  <!-- Active Live Links API Cards (Only rendered when enrolled & not 403) -->
+                  @if (enrolled() && !liveLinksForbidden() && liveLinks().length > 0) {
+                    <div class="space-y-3">
+                      @for (link of liveLinks(); track link.id) {
+                        <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                                [class]="liveLinkService.getPlatformBadgeClass(link.platform)">
+                                <span class="material-symbols-outlined text-xs">{{ liveLinkService.getPlatformIcon(link.platform) }}</span>
+                                <span>{{ liveLinkService.formatPlatformLabel(link.platform) }}</span>
+                              </span>
+                              @if (link.scheduledAt) {
+                                <span class="text-[11px] font-semibold text-blue-900">
+                                  {{ link.scheduledAt | date:'medium' }}
+                                </span>
+                              }
+                              @if (link.durationMinutes) {
+                                <span class="text-[10px] bg-white px-2 py-0.5 rounded font-semibold text-blue-900 border border-blue-200">
+                                  {{ link.durationMinutes }} min
+                                </span>
+                              }
+                            </div>
+                            <h3 class="font-bold text-sm text-blue-950">{{ link.title }}</h3>
+                            @if (link.description) {
+                              <p class="text-[11px] text-blue-900/80">{{ link.description }}</p>
+                            }
+                            @if (link.meetingId || link.passcode) {
+                              <div class="flex flex-wrap gap-3 text-[10px] text-blue-900 pt-0.5">
+                                @if (link.meetingId) {
+                                  <span>ID: <strong class="font-mono">{{ link.meetingId }}</strong></span>
+                                }
+                                @if (link.passcode) {
+                                  <span>Passcode: <strong class="font-mono">{{ link.passcode }}</strong></span>
+                                }
+                              </div>
+                            }
+                          </div>
+
+                          <a 
+                            [href]="link.meetingUrl" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0">
+                            <span class="material-symbols-outlined text-sm">videocam</span>
+                            <span>Join Live Class</span>
+                            <span class="material-symbols-outlined text-xs">open_in_new</span>
+                          </a>
+                        </div>
+                      }
+                    </div>
+                  }
+
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Live Class Card -->
-                    @if (course()!.liveClassLink) {
+                    <!-- Fallback / Generic Live Class Card (strictly gated - never renders meetingUrl when unenrolled) -->
+                    @if ((course()!.courseType === 'LIVE' || course()!.liveClassLink) && (!enrolled() || liveLinks().length === 0)) {
                       <div class="p-5 rounded-xl bg-blue-50/70 border border-blue-200/90 flex flex-col justify-between space-y-4">
                         <div class="space-y-2">
                           <div class="flex items-center gap-2">
@@ -170,27 +237,34 @@ import { environment } from '../../../../environments/environment';
                           </div>
                           <h3 class="font-bold text-sm text-blue-950">Join Live Masterclass with {{ course()!.instructor }}</h3>
                           <p class="text-[11px] text-blue-900/80 leading-relaxed">
-                            {{ course()!.liveScheduleText || 'Live Zoom & Q&A sessions with real-time technique guidance and mentor critiques.' }}
+                            {{ course()!.liveScheduleText || 'Live interactive studio sessions with real-time technique guidance and mentor critiques.' }}
                           </p>
                         </div>
 
                         <div>
-                          @if (enrolled()) {
+                          @if (enrolled() && !liveLinksForbidden() && course()!.liveClassLink) {
                             <a 
                               [href]="course()!.liveClassLink" 
                               target="_blank" 
                               rel="noopener noreferrer"
                               class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors">
                               <span class="material-symbols-outlined text-sm">videocam</span>
-                              <span>Join Live Zoom Class Room</span>
+                              <span>Join Live Class</span>
                               <span class="material-symbols-outlined text-xs">open_in_new</span>
+                            </a>
+                          } @else if (enrolled()) {
+                            <a 
+                              [routerLink]="['/my-courses', course()!.id]" 
+                              class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors">
+                              <span class="material-symbols-outlined text-sm">school</span>
+                              <span>Open Classroom Live Schedule</span>
                             </a>
                           } @else {
                             <button 
-                              (click)="handleLockedLessonClick()" 
+                              (click)="openCheckoutModal()" 
                               class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container-high border border-blue-300 text-blue-950 hover:bg-blue-100 font-bold text-xs rounded-xl transition-colors cursor-pointer">
                               <span class="material-symbols-outlined text-sm text-blue-700">lock</span>
-                              <span>Enroll to Access Zoom Link</span>
+                              <span>Enroll to Access Live Class Link</span>
                             </button>
                           }
                         </div>
@@ -935,6 +1009,7 @@ export class CourseLippanComponent implements OnInit {
   private paymentService = inject(PaymentService);
   private couponService = inject(CouponService);
   private reviewService = inject(ReviewService);
+  public liveLinkService = inject(LiveLinkService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private titleService = inject(Title);
@@ -944,6 +1019,8 @@ export class CourseLippanComponent implements OnInit {
   // Core state: uninitialized course prevents stale Lippan data from flashing
   course = signal<Course | null>(null);
   isLoading = signal<boolean>(true);
+  liveLinks = signal<LiveLink[]>([]);
+  liveLinksForbidden = signal<boolean>(false);
 
   enrolling = signal<boolean>(false);
   enrolled = signal<boolean>(false);
@@ -1084,6 +1161,8 @@ export class CourseLippanComponent implements OnInit {
         this.isLoading.set(true);
         this.course.set(null); // Clear previous course so no stale data is flashed
         this.enrolled.set(false);
+        this.liveLinks.set([]);
+        this.liveLinksForbidden.set(false);
         this.enrollmentError.set('');
         this.couponDiscount.set(0);
         this.couponMessage.set('');
@@ -1179,6 +1258,7 @@ export class CourseLippanComponent implements OnInit {
             });
             if (isPurchasedLocally) {
               this.enrolled.set(true);
+              this.loadCourseLiveLinks(found.id);
             }
           }
         } catch {}
@@ -1199,11 +1279,28 @@ export class CourseLippanComponent implements OnInit {
           if (isEnrolled) {
             this.enrolled.set(true);
             this.syncPurchasedStorage(found.id);
+            this.loadCourseLiveLinks(found.id);
           }
         },
         error: () => {}
       });
     }
+  }
+
+  private loadCourseLiveLinks(courseId: string): void {
+    if (!courseId || !this.authService.isLoggedIn()) return;
+    this.liveLinkService.getCourseLiveLinks(courseId).subscribe({
+      next: links => {
+        this.liveLinksForbidden.set(false);
+        this.liveLinks.set((links || []).filter(l => l.isActive));
+      },
+      error: err => {
+        if (err?.status === 403) {
+          this.liveLinksForbidden.set(true);
+        }
+        this.liveLinks.set([]);
+      }
+    });
   }
 
   private ensureRazorpayScript(): Promise<boolean> {

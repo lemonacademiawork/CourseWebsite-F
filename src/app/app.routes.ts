@@ -50,6 +50,7 @@ import { AdminGalleryComponent } from './features/admin/gallery/admin-gallery.co
 import { AdminCarouselComponent } from './features/admin/carousel/admin-carousel.component';
 import { AdminImportComponent } from './features/admin/import/admin-import.component';
 import { AdminSettingsComponent } from './features/admin/settings/admin-settings.component';
+import { LiveLinksManagerComponent } from './shared/components/live-links-manager/live-links-manager.component';
 
 // Trainer Features
 import { TrainerDashboardComponent } from './features/trainer/dashboard/trainer-dashboard.component';
@@ -114,6 +115,7 @@ export const routes: Routes = [
       { path: 'dashboard', component: AdminDashboardComponent },
       { path: 'courses', component: AdminCoursesComponent },
       { path: 'curriculum', component: AdminCurriculumComponent },
+      { path: 'live-links', component: LiveLinksManagerComponent },
       { path: 'modules', redirectTo: 'curriculum', pathMatch: 'full' },
       { path: 'courses/:courseId/curriculum', component: AdminCurriculumComponent },
       { path: 'students', component: AdminStudentsComponent },
@@ -144,6 +146,7 @@ export const routes: Routes = [
       { path: 'courses', component: TrainerCoursesComponent },
       { path: 'students', component: TrainerStudentsComponent },
       { path: 'classes', component: TrainerClassesComponent },
+      { path: 'live-links', component: LiveLinksManagerComponent },
       { path: 'blogs', component: TrainerBlogsComponent },
       { path: 'gallery', component: TrainerGalleryComponent },
       { path: 'profile', component: TrainerProfileComponent },

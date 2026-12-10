@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { SessionService } from '../../../core/services/session.service';
 import { CourseService } from '../../../core/services/course.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -11,7 +12,7 @@ import { Course } from '../../../core/models/course.model';
 @Component({
   selector: 'app-trainer-classes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="relative min-h-screen pb-10 text-xs text-on-surface">
       <div class="max-w-container-max mx-auto px-margin-mobile md:px-6 py-6">
@@ -31,6 +32,13 @@ import { Course } from '../../../core/models/course.model';
               Host live sessions and authoritatively mark completed classes. Marking a class complete advances enrolled students toward certificate eligibility.
             </p>
           </div>
+          <a
+            [routerLink]="['/trainer/live-links']"
+            [queryParams]="selectedCourseId() ? { courseId: selectedCourseId() } : {}"
+            class="px-4 py-2.5 bg-primary text-on-primary font-bold rounded-xl hover:opacity-90 flex items-center gap-1.5 text-xs shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-sm">sensors</span>
+            <span>Manage Live Links API</span>
+          </a>
         </header>
 
         <!-- Success & Error Banners -->

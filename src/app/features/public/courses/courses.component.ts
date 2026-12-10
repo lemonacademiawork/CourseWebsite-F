@@ -77,6 +77,7 @@ export class CoursesComponent implements OnInit, OnDestroy {
   searchQuery = signal<string>('');
   selectedCategory = signal<string>('');
   selectedLevel = signal<string>('');
+  selectedCourseType = signal<'' | 'LIVE' | 'RECORDED'>('');
 
   private searchDebounceTimer: any;
   private refreshHandler = () => this.fetchCourses();
@@ -91,11 +92,13 @@ export class CoursesComponent implements OnInit, OnDestroy {
     this.route.queryParams.subscribe(params => {
       this.selectedCategory.set(params['category'] || '');
       this.selectedLevel.set(params['level'] || '');
+      const rawType = (params['courseType'] || '').toUpperCase();
+      this.selectedCourseType.set(rawType === 'LIVE' || rawType === 'RECORDED' ? rawType : '');
       this.searchQuery.set(params['search'] || '');
       const p = parseInt(params['page'], 10);
       this.currentPage.set(!isNaN(p) && p > 0 ? p : 1);
       
-      if (this.selectedCategory()) {
+      if (this.selectedCategory() || this.selectedCourseType()) {
         this.fetchCourses();
       }
     });
@@ -187,7 +190,8 @@ export class CoursesComponent implements OnInit, OnDestroy {
       limit: this.pageSize(),
       categoryId: this.selectedCategory() || undefined,
       search: this.searchQuery().trim() || undefined,
-      level: this.selectedLevel() || undefined
+      level: this.selectedLevel() || undefined,
+      courseType: this.selectedCourseType() || undefined
     };
 
     this.courseService.getCoursesPaginated(params).subscribe({
@@ -229,10 +233,13 @@ export class CoursesComponent implements OnInit, OnDestroy {
     const nextVal = current === next ? '' : categorySlugOrId;
     this.selectedCategory.set(nextVal);
     this.selectedLevel.set(''); // Reset level when switching category
+    if (!nextVal) {
+      this.selectedCourseType.set('');
+    }
     this.currentPage.set(1);
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { category: nextVal || null, level: null, page: null },
+      queryParams: { category: nextVal || null, level: null, courseType: nextVal ? (this.selectedCourseType() || null) : null, page: null },
       queryParamsHandling: 'merge'
     });
     if (nextVal) {
@@ -257,6 +264,37 @@ export class CoursesComponent implements OnInit, OnDestroy {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { level: nextVal || null, page: null },
+      queryParamsHandling: 'merge'
+    });
+    this.fetchCourses();
+  }
+
+  onCourseTypeSelect(courseType: '' | 'LIVE' | 'RECORDED'): void {
+    const current = this.selectedCourseType();
+    const nextVal = !courseType || current === courseType ? '' : courseType;
+    this.selectedCourseType.set(nextVal);
+    this.currentPage.set(1);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { courseType: nextVal || null, page: null },
+      queryParamsHandling: 'merge'
+    });
+    if (this.selectedCategory() || nextVal) {
+      this.fetchCourses();
+    }
+  }
+
+  isCourseTypeSelected(courseType: '' | 'LIVE' | 'RECORDED'): boolean {
+    return this.selectedCourseType() === courseType;
+  }
+
+  resetCourseFilters(): void {
+    this.selectedLevel.set('');
+    this.selectedCourseType.set('');
+    this.currentPage.set(1);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { level: null, courseType: null, page: null },
       queryParamsHandling: 'merge'
     });
     this.fetchCourses();

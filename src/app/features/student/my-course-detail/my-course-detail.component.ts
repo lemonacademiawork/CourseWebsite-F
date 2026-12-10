@@ -18,7 +18,9 @@ import { Certificate, CertificateUiState } from '../../../core/models/certificat
 import { ClassProgressService } from '../../../core/services/class-progress.service';
 
 import { ReviewService } from '../../../core/services/review.service';
+import { LiveLinkService } from '../../../core/services/live-link.service';
 import { CourseReview } from '../../../core/models/review.model';
+import { LiveLink } from '../../../core/models/live-link.model';
 
 interface ModuleWithLessons extends CourseModule {
   lessonsList?: Lesson[];
@@ -41,12 +43,17 @@ export class MyCourseDetailComponent implements OnInit {
   private certificateService = inject(CertificateService);
   private reviewService = inject(ReviewService);
   private classProgressService = inject(ClassProgressService);
+  public liveLinkService = inject(LiveLinkService);
   authService = inject(AuthService);
 
   courseId = signal<string>('');
   course = signal<Course | null>(null);
   courseLoading = signal<boolean>(true);
   courseContent = signal<any>(null);
+  liveLinks = signal<LiveLink[]>([]);
+  liveLinksLoading = signal<boolean>(false);
+  liveLinksForbidden = signal<boolean>(false);
+  copiedCredential = signal<string>('');
   certificate = signal<Certificate | null>(null);
   certificateClaiming = signal<boolean>(false);
   certificateUiState = signal<CertificateUiState>('IN_PROGRESS');
@@ -152,6 +159,7 @@ export class MyCourseDetailComponent implements OnInit {
         this.loadCourse(id);
         this.loadModules(id);
         this.loadSessions();
+        this.loadLiveLinks(id);
         this.loadCourseContent(id);
         this.loadStudentProgress();
         this.loadCertificate();
@@ -369,9 +377,43 @@ export class MyCourseDetailComponent implements OnInit {
     this.courseService.getCourseContent(courseId).subscribe({
       next: (content) => {
         this.courseContent.set(content);
+        if (content?.liveLinks && Array.isArray(content.liveLinks) && content.liveLinks.length > 0 && this.liveLinks().length === 0) {
+          this.liveLinks.set(
+            content.liveLinks
+              .map((l: any) => this.liveLinkService.mapLiveLink(l))
+              .filter((l: LiveLink) => l.isActive)
+          );
+        }
       },
       error: () => {}
     });
+  }
+
+  loadLiveLinks(courseId: string): void {
+    this.liveLinksLoading.set(true);
+    this.liveLinksForbidden.set(false);
+    this.liveLinkService.getCourseLiveLinks(courseId).subscribe({
+      next: links => {
+        this.liveLinks.set((links || []).filter(l => l.isActive));
+        this.liveLinksLoading.set(false);
+      },
+      error: err => {
+        this.liveLinksLoading.set(false);
+        if (err?.status === 403) {
+          this.liveLinksForbidden.set(true);
+          this.liveLinks.set([]);
+        }
+      }
+    });
+  }
+
+  copyCredential(val: string, key: string): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && val) {
+      navigator.clipboard.writeText(val).then(() => {
+        this.copiedCredential.set(key);
+        setTimeout(() => this.copiedCredential.set(''), 2000);
+      }).catch(() => {});
+    }
   }
 
   loadStudentProgress(): void {
